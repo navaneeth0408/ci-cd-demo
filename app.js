@@ -1,48 +1,5 @@
-// Sample records stored in browser memory for the current session
-const records = [
-  {
-    id: 1,
-    title: "Quarterly Access Control Audit",
-    description: "Review repository permissions and branch protection settings across engineering teams.",
-    category: "Access Control",
-    status: "Active",
-  },
-  {
-    id: 2,
-    title: "Production Firewall Rule Review",
-    description: "Verify inbound and outbound network rules against the approved infrastructure baseline.",
-    category: "Infrastructure",
-    status: "In Review",
-  },
-  {
-    id: 3,
-    title: "SOC 2 Evidence Collection",
-    description: "Compile quarterly change-management logs and deployment approvals for compliance reporting.",
-    category: "Compliance",
-    status: "Completed",
-  },
-  {
-    id: 4,
-    title: "Incident Response Runbook Update",
-    description: "Refresh escalation contacts, triage checklists, and post-incident review templates.",
-    category: "Documentation",
-    status: "Active",
-  },
-  {
-    id: 5,
-    title: "Database Backup Verification",
-    description: "Confirm automated nightly snapshot integrity and document restore timing benchmarks.",
-    category: "Operations",
-    status: "Completed",
-  },
-  {
-    id: 6,
-    title: "Third-Party Vendor Risk Summary",
-    description: "Document data-handling scope and renewal dates for key SaaS integrations.",
-    category: "Compliance",
-    status: "In Review",
-  },
-];
+// Records synced from the BranchFlow FastAPI backend
+let records = [];
 
 // Recent activity feed stored in browser memory
 const activities = [
@@ -109,12 +66,18 @@ const statCompleted = document.getElementById("stat-completed");
 const activityList = document.getElementById("activity-list");
 const recordsTableBody = document.getElementById("records-table-body");
 const recordsSearchInput = document.getElementById("records-search-input");
+const recordsErrorBanner = document.getElementById("records-error-banner");
+const recordsErrorMessage = document.getElementById("records-error-message");
+const recordsRetryBtn = document.getElementById("records-retry-btn");
 
 const goToRecordsBtn = document.getElementById("go-to-records-btn");
 const topbarAddBtn = document.getElementById("topbar-add-btn");
 const recordsAddBtn = document.getElementById("records-add-btn");
 
 const modalOverlay = document.getElementById("record-modal");
+const modalTitle = document.getElementById("modal-title");
+const modalSubtitle = document.getElementById("modal-subtitle");
+const modalSubmitBtn = document.getElementById("modal-submit-btn");
 const modalCloseBtn = document.getElementById("modal-close-btn");
 const modalCancelBtn = document.getElementById("modal-cancel-btn");
 const addRecordForm = document.getElementById("add-record-form");
@@ -137,9 +100,14 @@ const pageMeta = {
   },
   records: {
     title: "Records",
-    subtitle: "Manage and add operational records in browser memory",
+    subtitle: "Manage operational records synced with the BranchFlow API",
   },
 };
+
+let isLoadingRecords = false;
+let recordsError = "";
+let editingRecordId = null;
+let isSubmittingRecord = false;
 
 function getStatusClass(status) {
   if (status === "Active") return "status-active";
@@ -209,22 +177,91 @@ function filterRecords(query) {
   );
 }
 
+function renderErrorBanner() {
+  if (recordsError) {
+    recordsErrorMessage.textContent = recordsError;
+    recordsErrorBanner.classList.remove("hidden");
+  } else {
+    recordsErrorMessage.textContent = "";
+    recordsErrorBanner.classList.add("hidden");
+  }
+}
+
+async function loadRecords() {
+  isLoadingRecords = true;
+  recordsError = "";
+  renderErrorBanner();
+  renderRecordsTable();
+
+  try {
+    records = await fetchRecords();
+  } catch (error) {
+    recordsError =
+      error instanceof Error && error.message
+        ? error.message
+        : "Unable to load records from the backend API.";
+  } finally {
+    isLoadingRecords = false;
+    renderSummary();
+    renderErrorBanner();
+    renderRecordsTable();
+  }
+}
+
+function renderTableMessageRow(contentNode) {
+  const row = document.createElement("tr");
+  row.className = "empty-row";
+
+  const cell = document.createElement("td");
+  cell.colSpan = 5;
+  cell.className = "records-empty-cell";
+
+  if (typeof contentNode === "string") {
+    cell.textContent = contentNode;
+  } else {
+    cell.appendChild(contentNode);
+  }
+
+  row.appendChild(cell);
+  recordsTableBody.appendChild(row);
+}
+
 function renderRecordsTable(searchQuery = recordsSearchInput ? recordsSearchInput.value : "") {
   recordsTableBody.textContent = "";
+
+  if (isLoadingRecords) {
+    const loadingWrap = document.createElement("div");
+    loadingWrap.className = "loading-indicator";
+
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    spinner.setAttribute("aria-hidden", "true");
+
+    const label = document.createElement("span");
+    label.textContent = "Loading records...";
+
+    loadingWrap.appendChild(spinner);
+    loadingWrap.appendChild(label);
+    renderTableMessageRow(loadingWrap);
+    return;
+  }
+
+  if (recordsError && records.length === 0) {
+    renderTableMessageRow(
+      "Unable to load records. Ensure the backend server is running and click Retry."
+    );
+    return;
+  }
+
+  if (records.length === 0) {
+    renderTableMessageRow('No records yet. Click "Add Record" to create your first record.');
+    return;
+  }
 
   const filteredRecords = filterRecords(searchQuery);
 
   if (filteredRecords.length === 0) {
-    const emptyRow = document.createElement("tr");
-    emptyRow.className = "empty-row";
-
-    const emptyCell = document.createElement("td");
-    emptyCell.colSpan = 4;
-    emptyCell.className = "records-empty-cell";
-    emptyCell.textContent = "No records found. Try a different search term.";
-
-    emptyRow.appendChild(emptyCell);
-    recordsTableBody.appendChild(emptyRow);
+    renderTableMessageRow("No records found. Try a different search term.");
     return;
   }
 
@@ -251,15 +288,38 @@ function renderRecordsTable(searchQuery = recordsSearchInput ? recordsSearchInpu
     statusPill.textContent = record.status;
     statusCell.appendChild(statusPill);
 
+    const actionsCell = document.createElement("td");
+    actionsCell.className = "record-actions-cell";
+
+    const actionsWrap = document.createElement("div");
+    actionsWrap.className = "table-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn-action";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", () => openEditModal(record));
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn-action btn-action-danger";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", () => handleDeleteRecord(record, [editBtn, deleteBtn]));
+
+    actionsWrap.appendChild(editBtn);
+    actionsWrap.appendChild(deleteBtn);
+    actionsCell.appendChild(actionsWrap);
+
     row.appendChild(titleCell);
     row.appendChild(descCell);
     row.appendChild(categoryCell);
     row.appendChild(statusCell);
+    row.appendChild(actionsCell);
     recordsTableBody.appendChild(row);
   }
 }
 
-function navigateTo(pageName) {
+function navigateTo(pageName, options = {}) {
   const isDashboard = pageName === "dashboard";
 
   dashboardSection.classList.toggle("hidden", !isDashboard);
@@ -279,6 +339,10 @@ function navigateTo(pageName) {
   }
 
   closeMobileSidebar();
+
+  if (pageName === "records" && !options.skipFetch) {
+    loadRecords();
+  }
 }
 
 function openMobileSidebar() {
@@ -292,7 +356,41 @@ function closeMobileSidebar() {
 }
 
 function openModal() {
+  editingRecordId = null;
   addRecordForm.reset();
+  modalTitle.textContent = "Add New Record";
+  modalSubtitle.textContent = "Create a record and save it to the backend database.";
+  modalSubmitBtn.textContent = "Save Record";
+  modalSubmitBtn.disabled = false;
+  formError.textContent = "";
+  formError.classList.add("hidden");
+  modalOverlay.classList.remove("hidden");
+  titleInput.focus();
+}
+
+function openEditModal(record) {
+  editingRecordId = record.id;
+  addRecordForm.reset();
+
+  titleInput.value = record.title;
+  descriptionInput.value = record.description;
+
+  const hasCategoryOption = Array.from(categorySelect.options).some(
+    (option) => option.value === record.category
+  );
+  if (!hasCategoryOption && record.category) {
+    const customOption = document.createElement("option");
+    customOption.value = record.category;
+    customOption.textContent = record.category;
+    categorySelect.appendChild(customOption);
+  }
+  categorySelect.value = record.category;
+  statusSelect.value = record.status;
+
+  modalTitle.textContent = "Edit Record";
+  modalSubtitle.textContent = "Update this record in the backend database.";
+  modalSubmitBtn.textContent = "Update Record";
+  modalSubmitBtn.disabled = false;
   formError.textContent = "";
   formError.classList.add("hidden");
   modalOverlay.classList.remove("hidden");
@@ -300,7 +398,42 @@ function openModal() {
 }
 
 function closeModal() {
+  editingRecordId = null;
   modalOverlay.classList.add("hidden");
+}
+
+async function handleDeleteRecord(record, buttonsToDisable) {
+  const confirmed = window.confirm(`Delete "${record.title}"?`);
+  if (!confirmed) {
+    return;
+  }
+
+  for (const btn of buttonsToDisable) {
+    btn.disabled = true;
+  }
+
+  recordsError = "";
+  renderErrorBanner();
+
+  try {
+    await deleteRecord(record.id);
+    activities.unshift({
+      title: `Deleted ${record.title}`,
+      detail: `Removed from ${record.category}`,
+      time: "Just now",
+    });
+    renderActivities();
+    await loadRecords();
+  } catch (error) {
+    recordsError =
+      error instanceof Error && error.message
+        ? error.message
+        : "Unable to delete the record.";
+    renderErrorBanner();
+    for (const btn of buttonsToDisable) {
+      btn.disabled = false;
+    }
+  }
 }
 
 // Navigation listeners
@@ -315,9 +448,12 @@ sidebarOpenBtn.addEventListener("click", openMobileSidebar);
 sidebarCloseBtn.addEventListener("click", closeMobileSidebar);
 sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
-// Records search listener
+// Records search & retry listeners
 recordsSearchInput.addEventListener("input", () => {
   renderRecordsTable();
+});
+recordsRetryBtn.addEventListener("click", () => {
+  loadRecords();
 });
 
 // Modal listeners
@@ -338,9 +474,13 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Add record submission
-addRecordForm.addEventListener("submit", (event) => {
+// Add / Edit record submission
+addRecordForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+
+  if (isSubmittingRecord) {
+    return;
+  }
 
   const title = titleInput.value.trim();
   const description = descriptionInput.value.trim();
@@ -353,32 +493,53 @@ addRecordForm.addEventListener("submit", (event) => {
     return;
   }
 
-  const newRecord = {
-    id: records.length + 1,
-    title,
-    description,
-    category,
-    status,
-  };
+  const isEditing = editingRecordId !== null;
+  const payload = { title, description, category, status };
 
-  records.unshift(newRecord);
-  activities.unshift({
-    title: `Added ${title}`,
-    detail: `Created in ${category} with status ${status}`,
-    time: "Just now",
-  });
+  isSubmittingRecord = true;
+  modalSubmitBtn.disabled = true;
+  modalSubmitBtn.textContent = isEditing ? "Updating..." : "Saving...";
+  formError.textContent = "";
+  formError.classList.add("hidden");
 
-  renderSummary();
-  renderActivities();
-  renderRecordsTable();
-  closeModal();
-  navigateTo("records");
+  try {
+    if (isEditing) {
+      await updateRecord(editingRecordId, payload);
+      activities.unshift({
+        title: `Updated ${title}`,
+        detail: `Saved in ${category} with status ${status}`,
+        time: "Just now",
+      });
+    } else {
+      await createRecord(payload);
+      activities.unshift({
+        title: `Added ${title}`,
+        detail: `Created in ${category} with status ${status}`,
+        time: "Just now",
+      });
+    }
+
+    renderActivities();
+    closeModal();
+    navigateTo("records", { skipFetch: true });
+    await loadRecords();
+  } catch (error) {
+    formError.textContent =
+      error instanceof Error && error.message
+        ? error.message
+        : `Failed to ${isEditing ? "update" : "create"} record.`;
+    formError.classList.remove("hidden");
+    modalSubmitBtn.disabled = false;
+    modalSubmitBtn.textContent = isEditing ? "Update Record" : "Save Record";
+  } finally {
+    isSubmittingRecord = false;
+  }
 });
 
-// Initial render
+// Initial render & fetch from backend
 renderSummary();
 renderActivities();
-renderRecordsTable();
+loadRecords();
 }
 
 if (typeof module !== "undefined" && module.exports) {

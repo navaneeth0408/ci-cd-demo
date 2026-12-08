@@ -24,4 +24,55 @@ branchflow-security-lab/
 ## Running Locally
 
 Open `index.html` directly in your browser (or serve the folder with a static server such as VS Code Live Server). No build step, backend, or dependencies are required.
+
+## Backend (FastAPI + SQLite)
+
+A standalone FastAPI backend with SQLite persistence is available in the `backend/` directory.
+
+### Install Dependencies
+
+From the repository root, create and activate a Python virtual environment, then install the backend dependencies:
+
+```bash
+cd backend
+python -m venv .venv
+```
+
+Activate the virtual environment:
+
+- **Windows (PowerShell):**
+  ```powershell
+  .\.venv\Scripts\Activate.ps1
+  ```
+- **macOS / Linux:**
+  ```bash
+  source .venv/bin/activate
+  ```
+
+Install packages:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Run the Backend Locally
+
+From the `backend/` directory (with the virtual environment activated):
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+- API base URL: `http://127.0.0.1:8000`
+- Interactive Swagger UI docs: `http://127.0.0.1:8000/docs`
+- SQLite database file: `backend/branchflow.db` (created automatically on startup; configurable via `BRANCHFLOW_DB_PATH`)
+
+### API Endpoints
+
+- `GET /api/records` — List all records
+- `GET /api/records/{id}` — Retrieve a single record by ID
+- `POST /api/records` — Create a new record
+- `PUT /api/records/{id}` — Update an existing record
+- `DELETE /api/records/{id}` — Delete a record
+
 ---------------------------------------
