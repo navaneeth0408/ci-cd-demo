@@ -1,14 +1,21 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { fetchRecords } from "../recordService.js";
+import {
+  fetchRecords,
+  searchRecords,
+  fetchRecordById,
+  createRecord,
+  updateRecord,
+  deleteRecord,
+} from "../recordService.js";
 import { calculateRecordStats } from "../app.js";
 
-describe("fetchRecords integration", () => {
+describe("recordService integration", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("fetches, processes, and returns records from a mocked external API", async () => {
+  it("fetches, processes, and returns records with X-User header from a mocked API", async () => {
     const apiUrl = "https://mock.branchflow.local/api/records";
     const mockedApiResponse = [
       {
@@ -39,7 +46,12 @@ describe("fetchRecords integration", () => {
     const records = await fetchRecords(apiUrl);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(apiUrl);
+    expect(fetchMock).toHaveBeenCalledWith(apiUrl, {
+      headers: {
+        "X-User": "alice",
+        Accept: "application/json",
+      },
+    });
     expect(records).toEqual([
       {
         id: 101,
@@ -79,6 +91,117 @@ describe("fetchRecords integration", () => {
       "Failed to fetch records: 503 Service Unavailable"
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(apiUrl);
+    expect(fetchMock).toHaveBeenCalledWith(apiUrl, {
+      headers: {
+        "X-User": "alice",
+        Accept: "application/json",
+      },
+    });
+  });
+
+  it("sends X-User header for search, get-by-id, create, update, and delete requests", async () => {
+    const apiUrl = "http://127.0.0.1:8000/api/records";
+    const sampleRecord = {
+      id: 7,
+      title: "Firewall Audit",
+      description: "Check egress rules",
+      category: "Infrastructure",
+      status: "Active",
+      created_at: "2026-12-08T12:00:00Z",
+    };
+
+    const fetchMock = vi
+      .fn()
+      // 1. searchRecords
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue([sampleRecord]),
+      })
+      // 2. fetchRecordById
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(sampleRecord),
+      })
+      // 3. createRecord
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: vi.fn().mockResolvedValue(sampleRecord),
+      })
+      // 4. updateRecord
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ ...sampleRecord, status: "Completed" }),
+      })
+      // 5. deleteRecord
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ message: "Record deleted successfully", id: 7 }),
+      });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const searchResult = await searchRecords("Firewall", apiUrl);
+    expect(searchResult).toEqual([sampleRecord]);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${apiUrl}/search?query=Firewall`, {
+      headers: {
+        "X-User": "alice",
+        Accept: "application/json",
+      },
+    });
+
+    const singleRecord = await fetchRecordById(7, apiUrl);
+    expect(singleRecord).toEqual(sampleRecord);
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${apiUrl}/7`, {
+      headers: {
+        "X-User": "alice",
+        Accept: "application/json",
+      },
+    });
+
+    const payload = {
+      title: "Firewall Audit",
+      description: "Check egress rules",
+      category: "Infrastructure",
+      status: "Active",
+    };
+    const created = await createRecord(payload, apiUrl);
+    expect(created).toEqual(sampleRecord);
+    expect(fetchMock).toHaveBeenNthCalledWith(3, apiUrl, {
+      method: "POST",
+      headers: {
+        "X-User": "alice",
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const updatedPayload = { ...payload, status: "Completed" };
+    const updated = await updateRecord(7, updatedPayload, apiUrl);
+    expect(updated.status).toBe("Completed");
+    expect(fetchMock).toHaveBeenNthCalledWith(4, `${apiUrl}/7`, {
+      method: "PUT",
+      headers: {
+        "X-User": "alice",
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(updatedPayload),
+    });
+
+    const deleted = await deleteRecord(7, apiUrl);
+    expect(deleted).toEqual({ message: "Record deleted successfully", id: 7 });
+    expect(fetchMock).toHaveBeenNthCalledWith(5, `${apiUrl}/7`, {
+      method: "DELETE",
+      headers: {
+        "X-User": "alice",
+        Accept: "application/json",
+      },
+    });
   });
 });
