@@ -9,6 +9,7 @@ from app.database import init_db
 from app.routes.records import router as records_router
 
 DEFAULT_CORS_ORIGINS = [
+    "https://branchflow-demo.onrender.com",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:5173",
