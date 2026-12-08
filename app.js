@@ -109,7 +109,7 @@ const sidebarCloseBtn = document.getElementById("sidebar-close-btn");
 const pageMeta = {
   dashboard: {
     title: "Dashboard",
-    subtitle: "Overview of your workspace records and activity",
+    subtitle: "Production dashboard — system status and activity overview",
   },
   records: {
     title: "Records",
