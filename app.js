@@ -68,6 +68,30 @@ const activities = [
   },
 ];
 
+function calculateRecordStats(records) {
+  if (!Array.isArray(records)) {
+    return {
+      total: 0,
+      active: 0,
+      inReview: 0,
+      completed: 0,
+    };
+  }
+
+  const total = records.length;
+  const active = records.filter((item) => item && item.status === "Active").length;
+  const inReview = records.filter((item) => item && item.status === "In Review").length;
+  const completed = records.filter((item) => item && item.status === "Completed").length;
+
+  return {
+    total,
+    active,
+    inReview,
+    completed,
+  };
+}
+
+if (typeof document !== "undefined") {
 // DOM elements
 const navItems = document.querySelectorAll(".nav-item[data-page]");
 const dashboardSection = document.getElementById("dashboard-section");
@@ -124,10 +148,7 @@ function getStatusClass(status) {
 }
 
 function renderSummary() {
-  const total = records.length;
-  const active = records.filter((item) => item.status === "Active").length;
-  const inReview = records.filter((item) => item.status === "In Review").length;
-  const completed = records.filter((item) => item.status === "Completed").length;
+  const { total, active, inReview, completed } = calculateRecordStats(records);
 
   statTotal.textContent = String(total);
   statActive.textContent = String(active);
@@ -358,3 +379,8 @@ addRecordForm.addEventListener("submit", (event) => {
 renderSummary();
 renderActivities();
 renderRecordsTable();
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { calculateRecordStats };
+}
