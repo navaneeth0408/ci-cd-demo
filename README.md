@@ -24,3 +24,4 @@ branchflow-security-lab/
 ## Running Locally
 
 Open `index.html` directly in your browser (or serve the folder with a static server such as VS Code Live Server). No build step, backend, or dependencies are required.
+---------------------------------------
