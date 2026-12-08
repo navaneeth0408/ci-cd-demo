@@ -84,6 +84,7 @@ const statCompleted = document.getElementById("stat-completed");
 
 const activityList = document.getElementById("activity-list");
 const recordsTableBody = document.getElementById("records-table-body");
+const recordsSearchInput = document.getElementById("records-search-input");
 
 const goToRecordsBtn = document.getElementById("go-to-records-btn");
 const topbarAddBtn = document.getElementById("topbar-add-btn");
@@ -103,7 +104,8 @@ const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebar-backdrop");
 const sidebarOpenBtn = document.getElementById("sidebar-open-btn");
 const sidebarCloseBtn = document.getElementById("sidebar-close-btn");
-
+// Version B: Updated dashboard configuration
+// Version A: Dashboard configuration
 const pageMeta = {
   dashboard: {
     title: "Dashboard",
@@ -173,10 +175,39 @@ function renderActivities() {
   }
 }
 
-function renderRecordsTable() {
+function filterRecords(query) {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) {
+    return records;
+  }
+
+  return records.filter((record) =>
+    [record.title, record.description, record.category, record.status].some((field) =>
+      String(field).toLowerCase().includes(normalizedQuery)
+    )
+  );
+}
+
+function renderRecordsTable(searchQuery = recordsSearchInput ? recordsSearchInput.value : "") {
   recordsTableBody.textContent = "";
 
-  for (const record of records) {
+  const filteredRecords = filterRecords(searchQuery);
+
+  if (filteredRecords.length === 0) {
+    const emptyRow = document.createElement("tr");
+    emptyRow.className = "empty-row";
+
+    const emptyCell = document.createElement("td");
+    emptyCell.colSpan = 4;
+    emptyCell.className = "records-empty-cell";
+    emptyCell.textContent = "No records found. Try a different search term.";
+
+    emptyRow.appendChild(emptyCell);
+    recordsTableBody.appendChild(emptyRow);
+    return;
+  }
+
+  for (const record of filteredRecords) {
     const row = document.createElement("tr");
 
     const titleCell = document.createElement("td");
@@ -262,6 +293,11 @@ goToRecordsBtn.addEventListener("click", () => navigateTo("records"));
 sidebarOpenBtn.addEventListener("click", openMobileSidebar);
 sidebarCloseBtn.addEventListener("click", closeMobileSidebar);
 sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+
+// Records search listener
+recordsSearchInput.addEventListener("input", () => {
+  renderRecordsTable();
+});
 
 // Modal listeners
 topbarAddBtn.addEventListener("click", openModal);
