@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BranchFlow — Record Management</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="12" r="3"></circle>
+              <path d="M6 9v6"></path>
+              <path d="M9 6h3a3 3 0 0 1 3 3v0"></path>
+              <path d="M15 12h0"></path>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">BranchFlow</span>
+            <span class="brand-tag">Workspace</span>
+          </div>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <p class="nav-label">Menu</p>
+        <button
+          type="button"
+          class="nav-item active"
+          data-page="dashboard"
+          aria-current="page"
+        >
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          data-page="records"
+        >
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="16" y2="17"></line>
+          </svg>
+          <span>Records</span>
+          <span id="sidebar-records-badge" class="nav-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="workspace-note">
+          <span class="status-dot"></span>
+          <span>Local demo mode</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrapper">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-open-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h1 id="topbar-title" class="topbar-title">Dashboard</h1>
+            <p id="topbar-subtitle" class="topbar-subtitle">Overview of your workspace records and activity</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="topbar-add-btn" class="btn btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add Record</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="content">
+        <!-- Dashboard Section -->
+        <section id="dashboard-section" class="page-section" aria-labelledby="welcome-title">
+          <div class="welcome-banner card">
+            <div>
+              <span class="pill-label">BranchFlow Overview</span>
+              <h2 id="welcome-title">Welcome to BranchFlow</h2>
+              <p class="muted">
+                Track operational records, monitor review progress, and keep your team's documentation organized in one place.
+              </p>
+            </div>
+            <button id="go-to-records-btn" class="btn btn-secondary" type="button">
+              View Records
+            </button>
+          </div>
+
+          <!-- Summary Cards -->
+          <div class="summary-grid" aria-label="Record summary">
+            <article class="card stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Total Records</span>
+                <span class="stat-icon stat-icon-indigo" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  </svg>
+                </span>
+              </div>
+              <p id="stat-total" class="stat-value">0</p>
+              <p class="stat-meta">All tracked items in workspace</p>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Active</span>
+                <span class="stat-icon stat-icon-blue" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </span>
+              </div>
+              <p id="stat-active" class="stat-value">0</p>
+              <p class="stat-meta">Currently in progress</p>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-header">
+                <span class="stat-label">In Review</span>
+                <span class="stat-icon stat-icon-amber" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </span>
+              </div>
+              <p id="stat-review" class="stat-value">0</p>
+              <p class="stat-meta">Awaiting sign-off</p>
+            </article>
+
+            <article class="card stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Completed</span>
+                <span class="stat-icon stat-icon-green" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                </span>
+              </div>
+              <p id="stat-completed" class="stat-value">0</p>
+              <p class="stat-meta">Verified and closed</p>
+            </article>
+          </div>
+
+          <!-- Recent Activity -->
+          <section class="card activity-card" aria-labelledby="activity-heading">
+            <div class="section-header">
+              <div>
+                <h2 id="activity-heading">Recent Activity</h2>
+                <p class="muted small">Latest updates across your BranchFlow records</p>
+              </div>
+            </div>
+            <ul id="activity-list" class="activity-list"></ul>
+          </section>
+        </section>
+
+        <!-- Records Section -->
+        <section id="records-section" class="page-section hidden" aria-labelledby="records-heading">
+          <div class="card">
+            <div class="section-header">
+              <div>
+                <h2 id="records-heading">All Records</h2>
+                <p class="muted small">Changes are stored in browser memory for this session.</p>
+              </div>
+              <button id="records-add-btn" class="btn btn-primary" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Add Record</span>
+              </button>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="records-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="records-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Record Modal -->
+  <div
+    id="record-modal"
+    class="modal-overlay hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title">Add New Record</h2>
+          <p class="muted small">Create a record and store it in browser memory.</p>
+        </div>
+        <button id="modal-close-btn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="add-record-form" class="modal-form" novalidate>
+        <div class="form-field">
+          <label for="record-title">Title</label>
+          <input
+            id="record-title"
+            name="title"
+            type="text"
+            maxlength="100"
+            required
+            placeholder="e.g., Q3 Firewall Rule Audit"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="record-description">Description</label>
+          <textarea
+            id="record-description"
+            name="description"
+            rows="3"
+            maxlength="300"
+            required
+            placeholder="Briefly describe this record..."
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="record-category">Category</label>
+            <select id="record-category" name="category" required>
+              <option value="Compliance">Compliance</option>
+              <option value="Infrastructure">Infrastructure</option>
+              <option value="Access Control">Access Control</option>
+              <option value="Operations">Operations</option>
+              <option value="Documentation">Documentation</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="record-status">Status</label>
+            <select id="record-status" name="status" required>
+              <option value="Active">Active</option>
+              <option value="In Review">In Review</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="form-error" class="form-error hidden" role="alert"></p>
+
+        <div class="modal-actions">
+          <button id="modal-cancel-btn" class="btn btn-secondary" type="button">
+            Cancel
+          </button>
+          <button class="btn btn-primary" type="submit">
+            Save Record
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
