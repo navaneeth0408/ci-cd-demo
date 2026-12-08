@@ -104,6 +104,7 @@ const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebar-backdrop");
 const sidebarOpenBtn = document.getElementById("sidebar-open-btn");
 const sidebarCloseBtn = document.getElementById("sidebar-close-btn");
+// Version B: Updated dashboard configuration
 // Version A: Dashboard configuration
 const pageMeta = {
   dashboard: {
