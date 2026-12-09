@@ -1,0 +1,24 @@
+{
+  "name": "branchflow-security-lab",
+  "version": "1.0.0",
+  "description": "A minimal, frontend-only record management dashboard built with plain HTML, CSS, and Vanilla JavaScript.",
+  "main": "app.js",
+  "scripts": {
+    "test": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/navaneeth0408/ci-cd-demo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/navaneeth0408/ci-cd-demo/issues"
+  },
+  "homepage": "https://github.com/navaneeth0408/ci-cd-demo#readme",
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
